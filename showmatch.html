@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WatchTogether</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0D1117;
+    --navy-card: #161D27;
+    --navy-mid: #1E2A3A;
+    --gold: #E8C07D;
+    --gold-dim: #C9A35A;
+    --cream: #F0E6D3;
+    --cream-dim: #B8A898;
+    --red: #FF6B6B;
+    --green: #6BF0B0;
+    --blue-accent: #5B8DEF;
+    --border: rgba(232,192,125,0.15);
+  }
+
+  body {
+    background: var(--navy);
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13,17,23,0.95);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--gold);
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: var(--red); }
+
+  nav { display: flex; gap: 8px; }
+  .tab-btn {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--cream-dim);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 8px 18px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { color: var(--cream); border-color: var(--border); }
+  .tab-btn.active { background: var(--gold); color: var(--navy); border-color: var(--gold); }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; min-height: calc(100vh - 65px); }
+
+  .main-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 24px;
+    position: relative;
+  }
+
+  .side-panel {
+    width: 320px;
+    border-left: 1px solid var(--border);
+    padding: 28px 24px;
+    overflow-y: auto;
+    max-height: calc(100vh - 65px);
+  }
+
+  /* ── VIEWS ── */
+  .view { display: none; width: 100%; }
+  .view.active { display: flex; flex-direction: column; align-items: center; }
+
+  /* ── PLAYER SETUP ── */
+  .player-setup {
+    background: var(--navy-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+  }
+  .player-setup h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .player-setup p { color: var(--cream-dim); font-size: 0.9rem; margin-bottom: 28px; }
+
+  .player-inputs { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+  .player-input-group { display: flex; gap: 10px; align-items: center; }
+  .player-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .p1-dot { background: var(--red); }
+  .p2-dot { background: var(--blue-accent); }
+
+  input[type="text"] {
+    flex: 1;
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    padding: 11px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: var(--gold); }
+  input[type="text"]::placeholder { color: var(--cream-dim); }
+
+  .btn-primary {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    border-radius: 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 13px 28px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    width: 100%;
+  }
+  .btn-primary:hover { background: var(--gold-dim); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* ── SWIPE AREA ── */
+  .swipe-header {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .player-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  .player-badge .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .turn-label {
+    font-size: 0.75rem;
+    color: var(--cream-dim);
+    text-align: center;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── CARD STACK ── */
+  .card-stack {
+    width: 100%;
+    max-width: 380px;
+    position: relative;
+    height: 520px;
+  }
+
+  .show-card {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--navy-card);
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.08s ease;
+    will-change: transform;
+  }
+  .show-card.back-1 { transform: scale(0.95) translateY(12px); z-index: 1; }
+  .show-card.back-2 { transform: scale(0.90) translateY(24px); z-index: 0; }
+  .show-card.top { z-index: 10; }
+
+  /* Film strip edge */
+  .show-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 18px;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--navy) 0px,
+      var(--navy) 6px,
+      var(--navy-mid) 6px,
+      var(--navy-mid) 14px
+    );
+    z-index: 2;
+    border-right: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .card-poster {
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    display: block;
+  }
+  .card-poster-placeholder {
+    width: 100%;
+    height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    background: linear-gradient(135deg, var(--navy-mid), var(--navy-card));
+  }
+  .card-gradient {
+    position: absolute;
+    left: 18px; right: 0;
+    top: 220px;
+    height: 80px;
+    background: linear-gradient(to bottom, transparent, var(--navy-card));
+  }
+
+  .card-body { padding: 16px 18px 18px 22px; }
+  .card-genre {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--cream);
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .card-meta {
+    font-size: 0.78rem;
+    color: var(--cream-dim);
+    margin-bottom: 10px;
+  }
+  .card-desc {
+    font-size: 0.83rem;
+    color: var(--cream-dim);
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .tag {
+    background: rgba(232,192,125,0.1);
+    border: 1px solid rgba(232,192,125,0.2);
+    color: var(--gold);
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  /* Swipe indicators */
+  .swipe-yes, .swipe-no {
+    position: absolute;
+    top: 20px;
+    font-size: 1.8rem;
+    font-weight: 800;
+    border: 4px solid;
+    padding: 6px 16px;
+    border-radius: 8px;
+    opacity: 0;
+    transform: rotate(-20deg);
+    z-index: 20;
+    pointer-events: none;
+  }
+  .swipe-yes { left: 24px; color: var(--green); border-color: var(--green); transform: rotate(-15deg); }
+  .swipe-no  { right: 24px; color: var(--red); border-color: var(--red); transform: rotate(15deg); }
+
+  /* ── HEART BUTTONS ── */
+  .card-actions {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 28px;
+  }
+  .action-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .action-btn:hover { transform: scale(1.1); }
+  .action-btn:active { transform: scale(0.95); }
+  .btn-nope  { background: rgba(255,107,107,0.15); border: 2px solid rgba(255,107,107,0.4); color: var(--red); }
+  .btn-heart { background: rgba(255,107,107,0.85); border: 2px solid var(--red); color: white; box-shadow: 0 4px 20px rgba(255,107,107,0.4); }
+  .btn-skip  { background: rgba(91,141,239,0.15); border: 2px solid rgba(91,141,239,0.3); color: var(--blue-accent); font-size: 1rem; }
+
+  /* ── MATCH MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s;
+  }
+  .modal-overlay.show { display: flex; }
+  .match-modal {
+    background: var(--navy-card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px;
+    max-width: 420px;
+    width: 90%;
+    text-align: center;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .match-hearts { font-size: 3rem; margin-bottom: 16px; animation: pulse 1s infinite; }
+  .match-modal h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .match-modal p { color: var(--cream-dim); margin-bottom: 20px; font-size: 0.9rem; }
+  .match-show-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--cream);
+    margin-bottom: 24px;
+    padding: 16px;
+    background: var(--navy-mid);
+    border-radius: 12px;
+  }
+  .match-actions { display: flex; gap: 12px; }
+  .btn-secondary {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--cream-dim);
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: 0.9rem;
+    padding: 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* ── MATCHES VIEW ── */
+  .matches-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px;
+    width: 100%;
+    max-width: 700px;
+  }
+  .match-card {
+    background: var(--navy-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: default;
+  }
+  .match-card-emoji {
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    background: var(--navy-mid);
+  }
+  .match-card-info { padding: 12px; }
+  .match-card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+  .match-card-meta { font-size: 0.75rem; color: var(--cream-dim); }
+  .match-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255,107,107,0.15);
+    color: var(--red);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    margin-top: 6px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--cream-dim);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 16px; }
+  .empty-state h3 { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--cream); margin-bottom: 8px; }
+  .empty-state p { font-size: 0.85rem; }
+
+  /* ── SIDE PANEL ── */
+  .side-section { margin-bottom: 32px; }
+  .side-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .side-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .watched-form { display: flex; flex-direction: column; gap: 10px; }
+  .watched-form select {
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    padding: 10px 14px;
+    outline: none;
+    cursor: pointer;
+  }
+  .watched-form select:focus { border-color: var(--gold); }
+  .btn-add {
+    background: rgba(232,192,125,0.12);
+    border: 1px solid rgba(232,192,125,0.3);
+    color: var(--gold);
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-add:hover { background: rgba(232,192,125,0.2); }
+
+  .watched-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .watched-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--navy-mid);
+    border-radius: 10px;
+    font-size: 0.82rem;
+  }
+  .watched-item-emoji { font-size: 1.2rem; }
+  .watched-item-info { flex: 1; min-width: 0; }
+  .watched-item-title { color: var(--cream); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .watched-item-genre { color: var(--cream-dim); font-size: 0.74rem; }
+  .remove-btn {
+    background: none;
+    border: none;
+    color: var(--cream-dim);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.2s;
+  }
+  .remove-btn:hover { color: var(--red); }
+
+  /* ── RECOMMENDATIONS ── */
+  .rec-list { display: flex; flex-direction: column; gap: 10px; }
+  .rec-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--navy-mid);
+    border-radius: 12px;
+    border: 1px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .rec-item:hover { border-color: var(--border); }
+  .rec-emoji { font-size: 1.6rem; }
+  .rec-info { flex: 1; min-width: 0; }
+  .rec-title { font-weight: 500; font-size: 0.88rem; color: var(--cream); }
+  .rec-genre { font-size: 0.74rem; color: var(--cream-dim); margin-top: 2px; }
+  .rec-score {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--green);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .score-bar {
+    width: 40px;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
+    margin-left: auto;
+  }
+  .score-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.5s; }
+
+  /* ── TURN INDICATOR ── */
+  .turn-indicators {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .turn-dot {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 2px solid;
+    transition: all 0.3s;
+  }
+  .turn-dot.p1 { border-color: var(--red); color: var(--red); }
+  .turn-dot.p1.active { background: var(--red); color: white; }
+  .turn-dot.p2 { border-color: var(--blue-accent); color: var(--blue-accent); }
+  .turn-dot.p2.active { background: var(--blue-accent); color: white; }
+  .turn-dot.p1.hearted { background: rgba(255,107,107,0.2); }
+  .turn-dot.p2.hearted { background: rgba(91,141,239,0.2); }
+
+  /* ── PROGRESS ── */
+  .progress-text { font-size: 0.8rem; color: var(--cream-dim); text-align: center; margin-top: 12px; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+  }
+  @keyframes slideOut {
+    to { transform: translateX(-120%) rotate(-25deg); opacity: 0; }
+  }
+  @keyframes slideOutRight {
+    to { transform: translateX(120%) rotate(25deg); opacity: 0; }
+  }
+  @keyframes heartBurst {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.4); }
+    100% { transform: scale(1); }
+  }
+
+  .card-exit-left  { animation: slideOut 0.4s forwards; }
+  .card-exit-right { animation: slideOutRight 0.4s forwards; }
+
+  /* ── SECTION HEADINGS ── */
+  .section-heading {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .section-sub { font-size: 0.85rem; color: var(--cream-dim); margin-bottom: 28px; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .app { flex-direction: column; }
+    .side-panel { width: 100%; border-left: none; border-top: 1px solid var(--border); max-height: none; }
+    header { padding: 14px 16px; }
+    .logo { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Watch<span>♥</span>Together</div>
+  <nav>
+    <button class="tab-btn active" onclick="switchTab('swipe')">Swipe</button>
+    <button class="tab-btn" onclick="switchTab('matches')">Matches <span id="match-count-badge"></span></button>
+  </nav>
+</header>
+
+<div class="app">
+  <div class="main-panel">
+
+    <!-- SETUP VIEW -->
+    <div class="view active" id="view-setup">
+      <div class="player-setup">
+        <h2>Ready to find your next show?</h2>
+        <p>Enter your names, then take turns hearting shows you'd like to watch. A match happens when you both heart the same one.</p>
+        <div class="player-inputs">
+          <div class="player-input-group">
+            <div class="player-dot p1-dot"></div>
+            <input type="text" id="p1-name" placeholder="Your name" value="">
+          </div>
+          <div class="player-input-group">
+            <div class="player-dot p2-dot"></div>
+            <input type="text" id="p2-name" placeholder="Partner's name" value="">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="startSwiping()">Start Swiping →</button>
+      </div>
+    </div>
+
+    <!-- SWIPE VIEW -->
+    <div class="view" id="view-swipe">
+      <div class="swipe-header">
+        <div class="player-badge" id="p1-badge">
+          <div class="dot" style="background:var(--red)"></div>
+          <span id="p1-label">Player 1</span>
+        </div>
+        <div style="text-align:center">
+          <div class="turn-label" id="turn-label">YOUR TURN</div>
+          <div class="turn-indicators" id="turn-indicators"></div>
+        </div>
+        <div class="player-badge" id="p2-badge">
+          <span id="p2-label">Player 2</span>
+          <div class="dot" style="background:var(--blue-accent)"></div>
+        </div>
+      </div>
+
+      <div class="card-stack" id="card-stack">
+        <div class="empty-state" id="no-cards-msg" style="display:none; position:absolute; inset:0; background:var(--navy-card); border-radius:20px; border:1px solid var(--border);">
+          <div class="icon">🎬</div>
+          <h3>All caught up!</h3>
+          <p>You've seen all the shows. Check your matches!</p>
+        </div>
+      </div>
+
+      <div class="card-actions">
+        <button class="action-btn btn-nope" onclick="swipeCard('nope')" title="Not interested">✕</button>
+        <button class="action-btn btn-heart" onclick="swipeCard('heart')" title="Heart it!">♥</button>
+        <button class="action-btn btn-skip" onclick="swipeCard('skip')" title="Skip for now">⟳</button>
+      </div>
+      <div class="progress-text" id="progress-text"></div>
+    </div>
+
+    <!-- MATCHES VIEW -->
+    <div class="view" id="view-matches">
+      <h2 class="section-heading">Your Matches</h2>
+      <p class="section-sub">Shows you both hearted ❤️</p>
+      <div id="matches-container"></div>
+    </div>
+
+  </div><!-- /main-panel -->
+
+  <!-- SIDE PANEL -->
+  <div class="side-panel">
+
+    <div class="side-section">
+      <div class="side-title">Shows You've Watched</div>
+      <div class="watched-form">
+        <input type="text" id="watched-search" placeholder="Search a show to add…" oninput="filterWatchedSearch()">
+        <div id="watched-suggestions" style="display:none; max-height:160px; overflow-y:auto; background:var(--navy-mid); border:1px solid var(--border); border-radius:10px; margin-top:-4px;"></div>
+        <button class="btn-add" onclick="addWatchedFromSearch()">+ Add to Watched</button>
+      </div>
+      <div class="watched-list" id="watched-list"></div>
+    </div>
+
+    <div class="side-section">
+      <div class="side-title">Recommended For You</div>
+      <div class="rec-list" id="rec-list">
+        <div class="empty-state" style="padding:20px 0">
+          <div class="icon" style="font-size:2rem">🔮</div>
+          <p style="font-size:0.8rem">Add shows you've watched to get personalised recommendations</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MATCH MODAL -->
+<div class="modal-overlay" id="match-modal">
+  <div class="match-modal">
+    <div class="match-hearts">❤️🎉❤️</div>
+    <h2>It's a Match!</h2>
+    <p id="match-names-text">You both want to watch…</p>
+    <div class="match-show-name" id="match-show-name"></div>
+    <div class="match-actions">
+      <button class="btn-secondary" onclick="closeMatchModal()">Keep Swiping</button>
+      <button class="btn-primary" style="flex:1" onclick="closeMatchModal(); switchTab('matches')">See Matches</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const SHOWS = [
+  { id:1,  title:"Breaking Bad",      genre:"Drama",        tags:["Crime","Thriller","Dark"],     emoji:"🧪", year:2008, desc:"A high school chemistry teacher turned methamphetamine manufacturer partners with a former student." },
+  { id:2,  title:"Stranger Things",   genre:"Sci-Fi",       tags:["Horror","Mystery","80s"],      emoji:"🔦", year:2016, desc:"When a boy disappears, his friends uncover a mystery involving secret experiments and terrifying supernatural forces." },
+  { id:3,  title:"The Office",        genre:"Comedy",       tags:["Mockumentary","Workplace"],    emoji:"📎", year:2005, desc:"A mockumentary on a group of typical office workers, where the workday consists of ego clashes, inappropriate behavior and too much free time." },
+  { id:4,  title:"Game of Thrones",   genre:"Fantasy",      tags:["Drama","Epic","Medieval"],     emoji:"🐉", year:2011, desc:"Nine noble families fight for control of the mythical land of Westeros." },
+  { id:5,  title:"The Crown",         genre:"Drama",        tags:["Historical","Royal","UK"],     emoji:"👑", year:2016, desc:"Follows the political rivalries and romance of Queen Elizabeth II's reign." },
+  { id:6,  title:"Succession",        genre:"Drama",        tags:["Dark Comedy","Corporate"],     emoji:"💰", year:2018, desc:"The Roy family controls one of the biggest media and entertainment conglomerates in the world — but the patriarch's health is failing." },
+  { id:7,  title:"Ted Lasso",         genre:"Comedy",       tags:["Sports","Feel-Good","UK"],     emoji:"⚽", year:2020, desc:"An American college football coach is hired to manage an English soccer team, despite having no experience." },
+  { id:8,  title:"The Bear",          genre:"Drama",        tags:["Food","Intense","Chicago"],    emoji:"🍳", year:2022, desc:"A young chef from the fine dining world returns to Chicago to run his family's sandwich shop." },
+  { id:9,  title:"Severance",         genre:"Sci-Fi",       tags:["Mystery","Thriller","Surreal"],emoji:"🏢", year:2022, desc:"A man signs up for a procedure that surgically divides his memories between his work and personal life." },
+  { id:10, title:"Yellowjackets",     genre:"Drama",        tags:["Survival","Mystery","Horror"], emoji:"🐝", year:2021, desc:"A plane crash leaves a girls soccer team stranded in the wilderness, where they must survive by any means necessary." },
+  { id:11, title:"Abbott Elementary", genre:"Comedy",       tags:["Mockumentary","School"],       emoji:"🍎", year:2021, desc:"A group of dedicated teachers at a Philadelphia public school navigate the challenges of underfunding and demanding students." },
+  { id:12, title:"Dark",             genre:"Sci-Fi",        tags:["Time Travel","German","Mind-bending"],emoji:"⏳", year:2017, desc:"A family saga with a supernatural twist, set in a German town where the disappearance of two young children uncovers a time travel conspiracy." },
+  { id:13, title:"Fleabag",          genre:"Comedy",        tags:["British","Dark Comedy","Drama"],emoji:"🦊", year:2016, desc:"A dry-witted woman, known only as Fleabag, navigates life and love in London while trying to cope with loss." },
+  { id:14, title:"The White Lotus",  genre:"Drama",         tags:["Satire","Mystery","Luxury"],   emoji:"🌺", year:2021, desc:"A social satire set at an exclusive Hawaiian resort where the vacations of some wealthy guests intersect with the lives of hotel employees." },
+  { id:15, title:"Squid Game",       genre:"Thriller",      tags:["Korean","Dark","Survival"],    emoji:"🟩", year:2021, desc:"Hundreds of cash-strapped contestants accept an invitation to compete in children's games — with deadly consequences." },
+  { id:16, title:"Only Murders in the Building", genre:"Comedy", tags:["Mystery","Crime","NYC"], emoji:"🎙️", year:2021, desc:"Three strangers who share an obsession with true crime podcasts suddenly find themselves wrapped up in one." },
+  { id:17, title:"Ozark",            genre:"Drama",         tags:["Crime","Thriller","Dark"],     emoji:"💵", year:2017, desc:"A financial advisor drags his family from Chicago to the Missouri Ozarks, where he must launder money to appease a drug boss." },
+  { id:18, title:"Peaky Blinders",   genre:"Drama",         tags:["Crime","Historical","UK"],     emoji:"🎩", year:2013, desc:"A gangster family epic set in 1919 Birmingham, England, and centred on a gang who sew razor blades in the peaks of their caps." },
+  { id:19, title:"Arrested Development", genre:"Comedy",    tags:["Dysfunctional","Family","Cult"],emoji:"🍌", year:2003, desc:"Level-headed son Michael Bluth takes over family affairs after his father is imprisoned." },
+  { id:20, title:"Black Mirror",     genre:"Sci-Fi",        tags:["Anthology","Dark","Tech"],     emoji:"📱", year:2011, desc:"An anthology series exploring a twisted, high-tech multiverse where humanity's greatest innovations and darkest instincts collide." },
+  { id:21, title:"Euphoria",         genre:"Drama",         tags:["Teen","Intense","Cinematography"],emoji:"✨", year:2019, desc:"A group of high school students navigate love and friendships in a world of drugs, sex, trauma, and social media." },
+  { id:22, title:"Schitt's Creek",   genre:"Comedy",        tags:["Feel-Good","Family","Canada"],  emoji:"🌸", year:2015, desc:"A formerly wealthy family is forced to rebuild their lives in a small town they once bought as a joke." },
+  { id:23, title:"The Last of Us",   genre:"Sci-Fi",        tags:["Post-Apocalyptic","Survival","Emotional"],emoji:"🍄", year:2023, desc:"After a global pandemic destroys civilization, a hardened survivor takes charge of a 14-year-old girl who may be humanity's last hope." },
+  { id:24, title:"Andor",            genre:"Sci-Fi",        tags:["Star Wars","Political","Action"],emoji:"🚀", year:2022, desc:"In an era filled with danger, deception, and intrigue, Cassian Andor discovers the difference each of us can make." },
+];
+
+const GENRE_TAGS = {
+  "Drama": ["Drama","Thriller","Crime","Dark","Historical","Intense"],
+  "Comedy": ["Comedy","Mockumentary","Feel-Good","Dysfunctional","Cult"],
+  "Sci-Fi": ["Sci-Fi","Tech","Time Travel","Post-Apocalyptic","Anthology"],
+  "Fantasy": ["Fantasy","Epic","Medieval"],
+  "Thriller": ["Thriller","Survival","Crime"],
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let state = {
+  p1Name: 'You',
+  p2Name: 'Partner',
+  currentTurn: 1, // 1 or 2
+  p1Hearts: new Set(),
+  p2Hearts: new Set(),
+  p1Nopes: new Set(),
+  p2Nopes: new Set(),
+  matches: [],
+  watchedShows: [],
+  currentCardIndex: 0,
+  deck: [],
+  pendingSelectedShow: null,
+};
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+function initDeck() {
+  state.deck = [...SHOWS].sort(() => Math.random() - 0.5);
+  state.currentCardIndex = 0;
+}
+
+function startSwiping() {
+  const p1 = document.getElementById('p1-name').value.trim() || 'You';
+  const p2 = document.getElementById('p2-name').value.trim() || 'Partner';
+  state.p1Name = p1;
+  state.p2Name = p2;
+  state.currentTurn = 1;
+  initDeck();
+  renderSwipeView();
+  showView('swipe');
+  document.querySelectorAll('.tab-btn').forEach(b => b.style.display = 'block');
+}
+
+// ── VIEWS ─────────────────────────────────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  if (name === 'swipe') showView('swipe');
+  else if (name === 'matches') { renderMatchesView(); showView('matches'); }
+}
+
+// ── CARD RENDERING ────────────────────────────────────────────────────────────
+function getUnseenCards() {
+  const currentNopes = state.currentTurn === 1 ? state.p1Nopes : state.p2Nopes;
+  return state.deck.filter(s => !currentNopes.has(s.id));
+}
+
+function renderSwipeView() {
+  const stack = document.getElementById('card-stack');
+  stack.innerHTML = '';
+
+  // Turn indicators
+  document.getElementById('p1-label').textContent = state.p1Name;
+  document.getElementById('p2-label').textContent = state.p2Name;
+
+  const cards = getUnseenCards();
+  const noCardsMsg = document.createElement('div');
+  noCardsMsg.className = 'empty-state';
+  noCardsMsg.id = 'no-cards-msg';
+  noCardsMsg.style.cssText = 'display:none; position:absolute; inset:0; background:var(--navy-card); border-radius:20px; border:1px solid var(--border); flex-direction:column; align-items:center; justify-content:center;';
+  noCardsMsg.innerHTML = '<div class="icon">🎬</div><h3>All done!</h3><p>You\'ve seen all the shows. Check your matches!</p>';
+  stack.appendChild(noCardsMsg);
+
+  if (cards.length === 0) { noCardsMsg.style.display = 'flex'; return; }
+
+  // Render top 3 cards
+  for (let i = Math.min(2, cards.length - 1); i >= 0; i--) {
+    const card = buildCard(cards[i], i);
+    stack.appendChild(card);
+  }
+
+  updateTurnUI();
+  updateProgress(cards.length);
+}
+
+function buildCard(show, stackPos) {
+  const div = document.createElement('div');
+  div.className = 'show-card ' + (stackPos === 0 ? 'top' : stackPos === 1 ? 'back-1' : 'back-2');
+  div.dataset.showId = show.id;
+
+  const tags = show.tags.map(t => `<span class="tag">${t}</span>`).join('');
+  div.innerHTML = `
+    <div class="card-poster-placeholder">${show.emoji}</div>
+    <div class="card-gradient"></div>
+    <div class="swipe-yes">♥ YES</div>
+    <div class="swipe-no">✕ NOPE</div>
+    <div class="card-body">
+      <div class="card-genre">${show.genre}</div>
+      <div class="card-title">${show.title}</div>
+      <div class="card-meta">${show.year}</div>
+      <div class="card-desc">${show.desc}</div>
+      <div class="card-tags">${tags}</div>
+    </div>`;
+
+  if (stackPos === 0) addDragListeners(div, show);
+  return div;
+}
+
+// ── DRAG TO SWIPE ─────────────────────────────────────────────────────────────
+function addDragListeners(card, show) {
+  let startX = 0, startY = 0, isDragging = false;
+
+  const onStart = (e) => {
+    isDragging = true;
+    const touch = e.touches ? e.touches[0] : e;
+    startX = touch.clientX;
+    startY = touch.clientY;
+  };
+  const onMove = (e) => {
+    if (!isDragging) return;
+    const touch = e.touches ? e.touches[0] : e;
+    const dx = touch.clientX - startX;
+    const dy = touch.clientY - startY;
+    const rot = dx * 0.1;
+    card.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+    const yes = card.querySelector('.swipe-yes');
+    const no = card.querySelector('.swipe-no');
+    if (dx > 40) { yes.style.opacity = Math.min((dx - 40) / 80, 1); no.style.opacity = 0; }
+    else if (dx < -40) { no.style.opacity = Math.min((-dx - 40) / 80, 1); yes.style.opacity = 0; }
+    else { yes.style.opacity = 0; no.style.opacity = 0; }
+    e.preventDefault && e.preventDefault();
+  };
+  const onEnd = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    const touch = e.changedTouches ? e.changedTouches[0] : e;
+    const dx = touch.clientX - startX;
+    if (dx > 80) triggerSwipe('heart', show);
+    else if (dx < -80) triggerSwipe('nope', show);
+    else { card.style.transform = ''; }
+  };
+
+  card.addEventListener('mousedown', onStart);
+  card.addEventListener('mousemove', onMove);
+  card.addEventListener('mouseup', onEnd);
+  card.addEventListener('touchstart', onStart, { passive: false });
+  card.addEventListener('touchmove', onMove, { passive: false });
+  card.addEventListener('touchend', onEnd);
+}
+
+// ── SWIPE LOGIC ───────────────────────────────────────────────────────────────
+function swipeCard(action) {
+  const cards = getUnseenCards();
+  if (cards.length === 0) return;
+  const topCard = document.querySelector('.show-card.top');
+  if (!topCard) return;
+  const show = SHOWS.find(s => s.id === parseInt(topCard.dataset.showId));
+  triggerSwipe(action, show, topCard);
+}
+
+function triggerSwipe(action, show, cardEl) {
+  const topCard = cardEl || document.querySelector('.show-card.top');
+  if (!topCard) return;
+
+  if (action === 'skip') {
+    // Move to bottom of deck
+    state.deck = state.deck.filter(s => s.id !== show.id);
+    state.deck.push(show);
+    animateCardOut(topCard, 'up', () => renderSwipeView());
+    return;
+  }
+
+  if (action === 'nope') {
+    if (state.currentTurn === 1) state.p1Nopes.add(show.id);
+    else state.p2Nopes.add(show.id);
+    animateCardOut(topCard, 'left', afterSwipe);
+  } else if (action === 'heart') {
+    if (state.currentTurn === 1) {
+      state.p1Hearts.add(show.id);
+    } else {
+      state.p2Hearts.add(show.id);
+    }
+    // Check match
+    if (state.p1Hearts.has(show.id) && state.p2Hearts.has(show.id)) {
+      if (!state.matches.find(m => m.id === show.id)) state.matches.push(show);
+      animateCardOut(topCard, 'right', () => {
+        afterSwipe();
+        showMatchModal(show);
+      });
+      updateMatchBadge();
+      return;
+    }
+    animateCardOut(topCard, 'right', afterSwipe);
+  }
+}
+
+function animateCardOut(card, dir, callback) {
+  if (dir === 'left') card.classList.add('card-exit-left');
+  else if (dir === 'right') card.classList.add('card-exit-right');
+  else { card.style.transition = 'transform 0.3s, opacity 0.3s'; card.style.transform += ' translateY(-60px)'; card.style.opacity = '0'; }
+  setTimeout(callback, 380);
+}
+
+function afterSwipe() {
+  // Switch turns
+  state.currentTurn = state.currentTurn === 1 ? 2 : 1;
+  renderSwipeView();
+}
+
+// ── TURN UI ───────────────────────────────────────────────────────────────────
+function updateTurnUI() {
+  const label = document.getElementById('turn-label');
+  const isP1 = state.currentTurn === 1;
+  label.textContent = `${isP1 ? state.p1Name : state.p2Name}'s Turn`;
+  label.style.color = isP1 ? 'var(--red)' : 'var(--blue-accent)';
+
+  const ind = document.getElementById('turn-indicators');
+  ind.innerHTML = `
+    <div class="turn-dot p1 ${isP1 ? 'active' : ''}">${state.p1Name[0]}</div>
+    <div class="turn-dot p2 ${!isP1 ? 'active' : ''}">${state.p2Name[0]}</div>`;
+}
+
+function updateProgress(remaining) {
+  document.getElementById('progress-text').textContent = `${remaining} show${remaining !== 1 ? 's' : ''} left to swipe`;
+}
+
+// ── MATCH MODAL ───────────────────────────────────────────────────────────────
+function showMatchModal(show) {
+  document.getElementById('match-names-text').textContent = `${state.p1Name} & ${state.p2Name} both want to watch…`;
+  document.getElementById('match-show-name').textContent = show.emoji + ' ' + show.title;
+  document.getElementById('match-modal').classList.add('show');
+}
+function closeMatchModal() {
+  document.getElementById('match-modal').classList.remove('show');
+}
+function updateMatchBadge() {
+  const badge = document.getElementById('match-count-badge');
+  const n = state.matches.length;
+  badge.textContent = n > 0 ? `(${n})` : '';
+}
+
+// ── MATCHES VIEW ──────────────────────────────────────────────────────────────
+function renderMatchesView() {
+  const cont = document.getElementById('matches-container');
+  if (state.matches.length === 0) {
+    cont.innerHTML = `<div class="empty-state"><div class="icon">💔</div><h3>No matches yet</h3><p>Keep swiping to find shows you both love!</p></div>`;
+    return;
+  }
+  const grid = document.createElement('div');
+  grid.className = 'matches-grid';
+  state.matches.forEach(show => {
+    grid.innerHTML += `
+      <div class="match-card">
+        <div class="match-card-emoji">${show.emoji}</div>
+        <div class="match-card-info">
+          <div class="match-card-title">${show.title}</div>
+          <div class="match-card-meta">${show.genre} · ${show.year}</div>
+          <div class="match-badge">❤️ Match</div>
+        </div>
+      </div>`;
+  });
+  cont.innerHTML = '';
+  cont.appendChild(grid);
+}
+
+// ── WATCHED LIST ──────────────────────────────────────────────────────────────
+let filteredWatched = [];
+let selectedWatchedShow = null;
+
+function filterWatchedSearch() {
+  const q = document.getElementById('watched-search').value.toLowerCase().trim();
+  const sug = document.getElementById('watched-suggestions');
+  if (!q) { sug.style.display = 'none'; return; }
+
+  filteredWatched = SHOWS.filter(s =>
+    s.title.toLowerCase().includes(q) &&
+    !state.watchedShows.find(w => w.id === s.id)
+  ).slice(0, 6);
+
+  if (filteredWatched.length === 0) { sug.style.display = 'none'; return; }
+
+  sug.style.display = 'block';
+  sug.innerHTML = filteredWatched.map((s, i) =>
+    `<div onclick="selectWatched(${i})" style="padding:10px 14px; cursor:pointer; font-size:0.83rem; border-bottom:1px solid var(--border); transition:background 0.15s;"
+      onmouseover="this.style.background='rgba(232,192,125,0.08)'" onmouseout="this.style.background=''">${s.emoji} ${s.title} <span style="color:var(--cream-dim);font-size:0.75rem">${s.genre}</span></div>`
+  ).join('');
+}
+
+function selectWatched(idx) {
+  selectedWatchedShow = filteredWatched[idx];
+  document.getElementById('watched-search').value = selectedWatchedShow.title;
+  document.getElementById('watched-suggestions').style.display = 'none';
+}
+
+function addWatchedFromSearch() {
+  const show = selectedWatchedShow;
+  if (!show) return;
+  if (state.watchedShows.find(w => w.id === show.id)) return;
+  state.watchedShows.push(show);
+  selectedWatchedShow = null;
+  document.getElementById('watched-search').value = '';
+  renderWatchedList();
+  renderRecommendations();
+}
+
+function removeWatched(id) {
+  state.watchedShows = state.watchedShows.filter(w => w.id !== id);
+  renderWatchedList();
+  renderRecommendations();
+}
+
+function renderWatchedList() {
+  const list = document.getElementById('watched-list');
+  list.innerHTML = state.watchedShows.map(s =>
+    `<div class="watched-item">
+      <div class="watched-item-emoji">${s.emoji}</div>
+      <div class="watched-item-info">
+        <div class="watched-item-title">${s.title}</div>
+        <div class="watched-item-genre">${s.genre}</div>
+      </div>
+      <button class="remove-btn" onclick="removeWatched(${s.id})">✕</button>
+    </div>`
+  ).join('');
+}
+
+// ── SIMILARITY RECOMMENDATIONS ────────────────────────────────────────────────
+function computeSimilarity(show, watched) {
+  // Build a genre/tag profile from watched shows
+  const genreCount = {};
+  const tagCount = {};
+  watched.forEach(w => {
+    genreCount[w.genre] = (genreCount[w.genre] || 0) + 1;
+    w.tags.forEach(t => tagCount[t] = (tagCount[t] || 0) + 1);
+  });
+  const totalShows = watched.length;
+
+  let score = 0;
+  // Genre match
+  if (genreCount[show.genre]) score += (genreCount[show.genre] / totalShows) * 50;
+  // Tag overlap
+  show.tags.forEach(t => {
+    if (tagCount[t]) score += (tagCount[t] / totalShows) * 20;
+  });
+  // Cap at 100
+  return Math.min(Math.round(score), 100);
+}
+
+function renderRecommendations() {
+  const rec = document.getElementById('rec-list');
+  if (state.watchedShows.length === 0) {
+    rec.innerHTML = `<div class="empty-state" style="padding:20px 0"><div class="icon" style="font-size:2rem">🔮</div><p style="font-size:0.8rem">Add shows you've watched to get personalised recommendations</p></div>`;
+    return;
+  }
+
+  const candidates = SHOWS
+    .filter(s => !state.watchedShows.find(w => w.id === s.id))
+    .map(s => ({ ...s, score: computeSimilarity(s, state.watchedShows) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8);
+
+  rec.innerHTML = candidates.map(s => `
+    <div class="rec-item">
+      <div class="rec-emoji">${s.emoji}</div>
+      <div class="rec-info">
+        <div class="rec-title">${s.title}</div>
+        <div class="rec-genre">${s.genre} · ${s.year}</div>
+      </div>
+      <div class="rec-score">
+        ${s.score}%
+        <div class="score-bar"><div class="score-fill" style="width:${s.score}%"></div></div>
+      </div>
+    </div>`).join('');
+}
+
+// ── BOOT ──────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(b => b.style.display = b.textContent.trim().startsWith('Swipe') ? 'block' : 'none');
+</script>
+</body>
+</html>
